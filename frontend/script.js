@@ -1,32 +1,166 @@
 const form = document.getElementById("analyzeForm");
+const fileInput = document.getElementById("resumeFile");
+const uploadZone = document.getElementById("uploadZone");
+const uploadPrompt = document.getElementById("uploadPrompt");
+const fileSelectedInfo = document.getElementById("fileSelectedInfo");
+const selectedFileName = document.getElementById("selectedFileName");
+const selectedFileSize = document.getElementById("selectedFileSize");
+
 const submitBtn = document.getElementById("submitBtn");
+const btnSpinner = document.getElementById("btnSpinner");
+const btnText = document.getElementById("btnText");
+
 const loadingDiv = document.getElementById("loading");
+const progressFill = document.getElementById("progressFill");
 const resultsDiv = document.getElementById("results");
+const copyBtn = document.getElementById("copyBtn");
 
-form.addEventListener("submit", async (e) => {
-    e.preventDefault(); // Page reload aaguradha stop panrom
+let loadingTimers = [];
 
-    const fileInput = document.getElementById("resumeFile");
-    const jdInput = document.getElementById("jobDescription");
+// 1. Update custom upload zone when a PDF file is chosen
+function handleFileSelection(file) {
+    if (!file) return;
 
-    if (!fileInput.files.length) {
-        alert("Please select a PDF resume first.");
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+        alert("Please select a valid PDF file.");
+        fileInput.value = "";
         return;
     }
 
-    // 1. Backend FastAPI expect panra exact field names-la FormData ready panrom
+    const sizeKB = Math.max(1, Math.round(file.size / 1024));
+    uploadZone.classList.add("has-file");
+    uploadPrompt.style.display = "none";
+    fileSelectedInfo.style.display = "flex";
+    selectedFileName.innerText = file.name;
+    selectedFileSize.innerText = `${sizeKB} KB • PDF Ready (Tap to change)`;
+}
+
+fileInput.addEventListener("change", () => {
+    if (fileInput.files.length > 0) {
+        handleFileSelection(fileInput.files[0]);
+    }
+});
+
+// Desktop drag & drop support
+uploadZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    uploadZone.classList.add("dragover");
+});
+
+uploadZone.addEventListener("dragleave", () => {
+    uploadZone.classList.remove("dragover");
+});
+
+uploadZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove("dragover");
+    if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        handleFileSelection(e.dataTransfer.files[0]);
+    }
+});
+
+// 2. Multi-stage pipeline progress animation
+function startLoadingAnimation() {
+    clearLoadingTimers();
+    loadingDiv.style.display = "block";
+    progressFill.style.width = "15%";
+
+    const steps = ["step1", "step2", "step3"];
+    steps.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        el.className = "step-item";
+        el.querySelector(".step-indicator").innerText = idx + 1;
+    });
+
+    // Stage 1 active immediately
+    document.getElementById("step1").classList.add("active");
+
+    // Stage 2 after 1.1s
+    loadingTimers.push(setTimeout(() => {
+        markStepDone("step1");
+        document.getElementById("step2").classList.add("active");
+        progressFill.style.width = "52%";
+    }, 1100));
+
+    // Stage 3 after 2.4s
+    loadingTimers.push(setTimeout(() => {
+        markStepDone("step2");
+        document.getElementById("step3").classList.add("active");
+        progressFill.style.width = "84%";
+    }, 2400));
+}
+
+function markStepDone(stepId) {
+    const el = document.getElementById(stepId);
+    el.classList.remove("active");
+    el.classList.add("done");
+    el.querySelector(".step-indicator").innerText = "✓";
+}
+
+function clearLoadingTimers() {
+    loadingTimers.forEach(t => clearTimeout(t));
+    loadingTimers = [];
+}
+
+// 3. Circular ATS Score Ring Animation
+function renderScoreGauge(score) {
+    const clampedScore = Math.max(0, Math.min(100, Number(score) || 0));
+    const scoreText = document.getElementById("matchScore");
+    const scoreRing = document.getElementById("scoreRing");
+    const scoreVerdict = document.getElementById("scoreVerdict");
+
+    const circumference = 226.2; // 2 * PI * 36
+    const offset = circumference - (clampedScore / 100) * circumference;
+
+    let strokeColor = "#38bdf8";
+    let verdictText = "Moderate Match";
+    let badgeBg = "rgba(56, 189, 248, 0.15)";
+
+    if (clampedScore >= 75) {
+        strokeColor = "#10b981";
+        verdictText = "Strong Match";
+        badgeBg = "rgba(16, 185, 129, 0.15)";
+    } else if (clampedScore < 50) {
+        strokeColor = "#f59e0b";
+        verdictText = "Needs Tailoring";
+        badgeBg = "rgba(245, 158, 11, 0.15)";
+    }
+
+    scoreText.innerText = `${clampedScore}%`;
+    scoreRing.style.stroke = strokeColor;
+    scoreRing.style.strokeDashoffset = offset;
+
+    scoreVerdict.innerText = verdictText;
+    scoreVerdict.style.color = strokeColor;
+    scoreVerdict.style.background = badgeBg;
+}
+
+// 4. Form Submit & Backend Fetch
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const jdInput = document.getElementById("jobDescription");
+
+    if (!fileInput.files.length) {
+        alert("Please upload your PDF resume first.");
+        return;
+    }
+
     const formData = new FormData();
     formData.append("resume_file", fileInput.files[0]);
     formData.append("job_description", jdInput.value);
 
-    // 2. UI-ai Loading state-ku maathurom
+    // Button & UI Loading State
     submitBtn.disabled = true;
-    submitBtn.innerText = "Analyzing...";
-    loadingDiv.style.display = "block";
+    btnSpinner.style.display = "inline-block";
+    btnText.innerText = "Running AI Analysis...";
     resultsDiv.style.display = "none";
 
+    startLoadingAnimation();
+    loadingDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
     try {
-       // 3. FastAPI Backend endpoint-ku POST request anuppurom
         const response = await fetch("/analyze-resume", {
             method: "POST",
             body: formData
@@ -35,17 +169,24 @@ form.addEventListener("submit", async (e) => {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.detail || "Something went wrong on the server.");
+            throw new Error(data.detail || "Server error while analyzing resume.");
         }
 
-        // 4. Match Score update panrom
-        document.getElementById("matchScore").innerText = `${data.match_score}%`;
+        // Complete all loading steps cleanly
+        clearLoadingTimers();
+        ["step1", "step2", "step3"].forEach(markStepDone);
+        progressFill.style.width = "100%";
 
-        // 5. Missing Skills tags render panrom
+        await new Promise(r => setTimeout(r, 350));
+
+        // Render ATS Score
+        renderScoreGauge(data.match_score);
+
+        // Render Missing Skills
         const skillsContainer = document.getElementById("missingSkills");
         skillsContainer.innerHTML = "";
-        if (data.missing_skills.length === 0) {
-            skillsContainer.innerHTML = "<span class='tag' style='background:#065f46;color:#a7f3d0;'>None! Great match.</span>";
+        if (!data.missing_skills || data.missing_skills.length === 0) {
+            skillsContainer.innerHTML = "<span class='tag tag-good'>No major skill gaps detected!</span>";
         } else {
             data.missing_skills.forEach(skill => {
                 const span = document.createElement("span");
@@ -55,22 +196,47 @@ form.addEventListener("submit", async (e) => {
             });
         }
 
-        // 6. Interview Questions list render panrom
+        // Render Interview Questions
         const questionsList = document.getElementById("interviewQuestions");
         questionsList.innerHTML = "";
-        data.interview_questions.forEach(question => {
+        data.interview_questions.forEach((question, index) => {
             const li = document.createElement("li");
-            li.innerText = question;
+            li.className = "question-card";
+            li.innerHTML = `
+                <span class="q-num">${index + 1}</span>
+                <span>${question}</span>
+            `;
             questionsList.appendChild(li);
         });
 
+        loadingDiv.style.display = "none";
         resultsDiv.style.display = "block";
+        resultsDiv.scrollIntoView({ behavior: "smooth", block: "start" });
 
     } catch (error) {
+        clearLoadingTimers();
+        loadingDiv.style.display = "none";
         alert("Error: " + error.message);
     } finally {
         submitBtn.disabled = false;
-        submitBtn.innerText = "Analyze Resume Match";
-        loadingDiv.style.display = "none";
+        btnSpinner.style.display = "none";
+        btnText.innerText = "Analyze Resume Match";
+    }
+});
+
+// 5. Copy Questions to Clipboard
+copyBtn.addEventListener("click", async () => {
+    const items = Array.from(document.querySelectorAll("#interviewQuestions .question-card span:last-child"))
+        .map((el, i) => `${i + 1}. ${el.innerText}`)
+        .join("\n\n");
+
+    if (!items) return;
+
+    try {
+        await navigator.clipboard.writeText(items);
+        copyBtn.innerText = "Copied ✓";
+        setTimeout(() => { copyBtn.innerText = "Copy All"; }, 2000);
+    } catch {
+        alert("Could not copy text automatically.");
     }
 });
