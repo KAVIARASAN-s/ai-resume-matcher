@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume & Job Match Assistant</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 40px 20px; }
+        .container { max-width: 750px; width: 100%; background: #1e293b; padding: 30px; border-radius: 12px; border: 1px solid #334155; }
+        h1 { font-size: 1.6rem; margin-bottom: 6px; color: #38bdf8; }
+        p.subtitle { color: #94a3b8; font-size: 0.95rem; margin-bottom: 24px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #e2e8f0; }
+        input[type="file"], textarea {
+            width: 100%; padding: 12px; margin-bottom: 20px; background: #0f172a;
+            border: 1px solid #475569; border-radius: 8px; color: #f8fafc; font-size: 0.95rem;
+        }
+        button {
+            width: 100%; padding: 14px; background: #0284c7; color: white; border: none;
+            border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        button:hover { background: #0369a1; }
+        button:disabled { background: #475569; cursor: not-allowed; }
+        #loading { display: none; text-align: center; margin-top: 20px; color: #38bdf8; font-weight: 500; }
+        #results { display: none; margin-top: 28px; border-top: 1px solid #334155; padding-top: 24px; }
+        .score-box { background: #0f172a; padding: 18px; border-radius: 8px; text-align: center; margin-bottom: 20px; border: 1px solid #38bdf8; }
+        .score-box span { font-size: 2.2rem; font-weight: bold; color: #38bdf8; }
+        h3 { margin-bottom: 10px; color: #e2e8f0; font-size: 1.1rem; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+        .tag { background: #7f1d1d; color: #fecaca; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; }
+        ol { padding-left: 20px; color: #cbd5e1; line-height: 1.6; }
+        ol li { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Resume & Job Match Assistant</h1>
+        <p class="subtitle">Upload your PDF resume and paste a Job Description to get an ATS match score, skill gaps, and tailored interview questions.</p>
+
+        <form id="analyzeForm">
+            <label for="resumeFile">1. Upload Resume (PDF only)</label>
+            <input type="file" id="resumeFile" accept=".pdf" required>
+
+            <label for="jobDescription">2. Paste Job Description</label>
+            <textarea id="jobDescription" rows="6" placeholder="Paste the target role's job description here..." required></textarea>
+
+            <button type="submit" id="submitBtn">Analyze Resume Match</button>
+        </form>
+
+        <div id="loading">Running RAG retrieval & Gemini AI analysis... Please wait.</div>
+
+        <div id="results">
+            <div class="score-box">
+                <div>ATS Match Score</div>
+                <span id="matchScore">0%</span>
+            </div>
+
+            <h3>Missing / Weak Skills</h3>
+            <div class="tags" id="missingSkills"></div>
+
+            <h3>Targeted Technical Interview Questions</h3>
+            <ol id="interviewQuestions"></ol>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
