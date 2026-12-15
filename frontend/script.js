@@ -16,6 +16,7 @@ const resultsDiv = document.getElementById("results");
 const copyBtn = document.getElementById("copyBtn");
 
 let loadingTimers = [];
+let latestQAList = [];
 
 // 1. Update custom upload zone when a PDF file is chosen
 function handleFileSelection(file) {
@@ -73,17 +74,14 @@ function startLoadingAnimation() {
         el.querySelector(".step-indicator").innerText = idx + 1;
     });
 
-    // Stage 1 active immediately
     document.getElementById("step1").classList.add("active");
 
-    // Stage 2 after 1.1s
     loadingTimers.push(setTimeout(() => {
         markStepDone("step1");
         document.getElementById("step2").classList.add("active");
         progressFill.style.width = "52%";
     }, 1100));
 
-    // Stage 3 after 2.4s
     loadingTimers.push(setTimeout(() => {
         markStepDone("step2");
         document.getElementById("step3").classList.add("active");
@@ -110,7 +108,7 @@ function renderScoreGauge(score) {
     const scoreRing = document.getElementById("scoreRing");
     const scoreVerdict = document.getElementById("scoreVerdict");
 
-    const circumference = 226.2; // 2 * PI * 36
+    const circumference = 226.2;
     const offset = circumference - (clampedScore / 100) * circumference;
 
     let strokeColor = "#38bdf8";
@@ -136,7 +134,7 @@ function renderScoreGauge(score) {
     scoreVerdict.style.background = badgeBg;
 }
 
-// 4. Form Submit & Backend Fetch
+// 4. Form Submit & Backend Fetch with Safe Error Handling
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
@@ -151,7 +149,6 @@ form.addEventListener("submit", async (e) => {
     formData.append("resume_file", fileInput.files[0]);
     formData.append("job_description", jdInput.value);
 
-    // Button & UI Loading State
     submitBtn.disabled = true;
     btnSpinner.style.display = "inline-block";
     btnText.innerText = "Running AI Analysis...";
@@ -166,13 +163,18 @@ form.addEventListener("submit", async (e) => {
             body: formData
         });
 
-        const data = await response.json();
+        const rawText = await response.text();
+        let data;
+        try {
+            data = JSON.parse(rawText);
+        } catch {
+            throw new Error("Server is waking up or temporarily busy. Please try again in 10 seconds.");
+        }
 
         if (!response.ok) {
             throw new Error(data.detail || "Server error while analyzing resume.");
         }
 
-        // Complete all loading steps cleanly
         clearLoadingTimers();
         ["step1", "step2", "step3"].forEach(markStepDone);
         progressFill.style.width = "100%";
@@ -196,17 +198,46 @@ form.addEventListener("submit", async (e) => {
             });
         }
 
-        // Render Interview Questions
-        const questionsList = document.getElementById("interviewQuestions");
-        questionsList.innerHTML = "";
-        data.interview_questions.forEach((question, index) => {
-            const li = document.createElement("li");
-            li.className = "question-card";
-            li.innerHTML = `
-                <span class="q-num">${index + 1}</span>
-                <span>${question}</span>
-            `;
-            questionsList.appendChild(li);
+        // Render Interview Questions & Sample Answers
+        const qaContainer = document.getElementById("interviewQA");
+        qaContainer.innerHTML = "";
+        latestQAList = data.interview_qa || [];
+
+        latestQAList.forEach((item, index) => {
+            const card = document.createElement("div");
+            card.className = "qa-card";
+
+            const qRow = document.createElement("div");
+            qRow.className = "q-row";
+
+            const qNum = document.createElement("span");
+            qNum.className = "q-num";
+            qNum.innerText = `Q${index + 1}`;
+
+            const qText = document.createElement("div");
+            qText.className = "q-text";
+            qText.innerText = item.question;
+
+            qRow.appendChild(qNum);
+            qRow.appendChild(qText);
+
+            const aBox = document.createElement("div");
+            aBox.className = "a-box";
+
+            const aLabel = document.createElement("span");
+            aLabel.className = "a-label";
+            aLabel.innerText = "Sample Answer";
+
+            const aText = document.createElement("p");
+            aText.className = "a-text";
+            aText.innerText = item.answer;
+
+            aBox.appendChild(aLabel);
+            aBox.appendChild(aText);
+
+            card.appendChild(qRow);
+            card.appendChild(aBox);
+            qaContainer.appendChild(card);
         });
 
         loadingDiv.style.display = "none";
@@ -224,18 +255,18 @@ form.addEventListener("submit", async (e) => {
     }
 });
 
-// 5. Copy Questions to Clipboard
+// 5. Copy All Questions & Answers to Clipboard
 copyBtn.addEventListener("click", async () => {
-    const items = Array.from(document.querySelectorAll("#interviewQuestions .question-card span:last-child"))
-        .map((el, i) => `${i + 1}. ${el.innerText}`)
+    if (!latestQAList.length) return;
+
+    const formattedText = latestQAList
+        .map((item, i) => `Q${i + 1}: ${item.question}\nAnswer: ${item.answer}`)
         .join("\n\n");
 
-    if (!items) return;
-
     try {
-        await navigator.clipboard.writeText(items);
+        await navigator.clipboard.writeText(formattedText);
         copyBtn.innerText = "Copied ✓";
-        setTimeout(() => { copyBtn.innerText = "Copy All"; }, 2000);
+        setTimeout(() => { copyBtn.innerText = "Copy All Q&A"; }, 2000);
     } catch {
         alert("Could not copy text automatically.");
     }
