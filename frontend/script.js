@@ -101,7 +101,7 @@ function clearLoadingTimers() {
     loadingTimers = [];
 }
 
-// 3. Circular ATS Score Ring Animation
+// 3. Circular ATS Score Ring Animation (Portfolio Light-Grid Contrast)
 function renderScoreGauge(score) {
     const clampedScore = Math.max(0, Math.min(100, Number(score) || 0));
     const scoreText = document.getElementById("matchScore");
@@ -111,18 +111,18 @@ function renderScoreGauge(score) {
     const circumference = 226.2;
     const offset = circumference - (clampedScore / 100) * circumference;
 
-    let strokeColor = "#38bdf8";
+    let strokeColor = "#0284c7";
     let verdictText = "Moderate Match";
-    let badgeBg = "rgba(56, 189, 248, 0.15)";
+    let badgeBg = "rgba(2, 132, 199, 0.12)";
 
     if (clampedScore >= 75) {
-        strokeColor = "#10b981";
+        strokeColor = "#059669";
         verdictText = "Strong Match";
-        badgeBg = "rgba(16, 185, 129, 0.15)";
+        badgeBg = "rgba(16, 185, 129, 0.12)";
     } else if (clampedScore < 50) {
-        strokeColor = "#f59e0b";
+        strokeColor = "#d97706";
         verdictText = "Needs Tailoring";
-        badgeBg = "rgba(245, 158, 11, 0.15)";
+        badgeBg = "rgba(217, 119, 6, 0.12)";
     }
 
     scoreText.innerText = `${clampedScore}%`;
@@ -226,8 +226,8 @@ form.addEventListener("submit", async (e) => {
 
             const aLabel = document.createElement("span");
             aLabel.className = "a-label";
-            aLabel.innerText = "Sample Answer";
-
+            aLabel.innerText = "Answer";
+            
             const aText = document.createElement("p");
             aText.className = "a-text";
             aText.innerText = item.answer;
