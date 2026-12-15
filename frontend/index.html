@@ -18,7 +18,9 @@
             --brand-dark-hover: #1e293b;
             --accent-emerald: #059669;
             --accent-emerald-bg: rgba(16, 185, 129, 0.1);
-            --accent-blue: #0284c7;
+            --amber-text: #b45309;
+            --amber-bg: #fef3c7;
+            --amber-border: #fde68a;
             --danger-text: #dc2626;
             --danger-bg: #fef2f2;
             --danger-border: #fecaca;
@@ -49,7 +51,7 @@
             overflow-x: hidden;
         }
 
-        /* Subtle Monochrome 8-Bit Dino & Cloud Background Watermarks */
+        /* Subtle Monochrome 8-Bit Dino & Cactus Background Watermarks */
         .bg-pixel-art {
             position: fixed;
             pointer-events: none;
@@ -729,6 +731,138 @@
             color: var(--text-secondary);
         }
 
+        /* Portfolio-Themed Custom Status / Server Busy Modal Popup */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 999;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-card);
+            background-image:
+                linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+            background-size: 24px 24px;
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 24px 22px;
+            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+            animation: popIn 0.22s ease;
+        }
+
+        .modal-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .modal-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--amber-bg);
+            color: var(--amber-text);
+            border: 1px solid var(--amber-border);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-family: var(--mono-font);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .modal-badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #f59e0b;
+            animation: pulseDot 1.4s infinite;
+        }
+
+        .modal-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--amber-bg);
+            border: 1px solid var(--amber-border);
+            color: var(--amber-text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .modal-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            letter-spacing: -0.015em;
+        }
+
+        .modal-message {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn-retry {
+            flex: 1;
+            min-height: 44px;
+            background: var(--brand-dark);
+            color: #ffffff;
+            border: 1px solid var(--brand-dark);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .modal-btn-retry:hover {
+            background: var(--brand-dark-hover);
+        }
+
+        .modal-btn-close {
+            min-height: 44px;
+            padding: 0 16px;
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .modal-btn-close:hover {
+            border-color: var(--brand-dark);
+            color: var(--text-primary);
+        }
+
         .footer-note {
             margin-top: 24px;
             text-align: center;
@@ -747,8 +881,18 @@
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.8); }
         }
 
         /* Mobile Adjustments */
@@ -811,7 +955,7 @@
         <div class="header">
             <div class="badge"><span class="badge-dot"></span> RAG + GEMINI AI ENGINE</div>
             <h1>AI Resume & Job Match Assistant</h1>
-            <p class="subtitle">Upload your PDF resume and paste a target Job Description to evaluate ATS compatibility, identify skill gaps, and get tailored interview questions with sample answers.</p>
+            <p class="subtitle">Upload your PDF resume and paste a target Job Description to evaluate ATS compatibility, identify skill gaps, and get tailored interview questions with answers.</p>
         </div>
 
         <form id="analyzeForm">
@@ -910,13 +1054,40 @@
             </div>
             <div class="tags" id="missingSkills"></div>
 
-           <div class="section-header">
+            <div class="section-header">
                 <h3>JD Interview Questions & Answers</h3>
                 <button type="button" class="btn-copy" id="copyBtn">Copy All Q&A</button>
             </div>
             <div class="qa-list" id="interviewQA"></div>
         </div>
     </main>
+
+    <!-- Portfolio-Themed Custom Server Busy / Status Modal -->
+    <div class="modal-backdrop" id="statusModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <div class="modal-top">
+                <span class="modal-badge" id="modalBadge">
+                    <span class="modal-badge-dot"></span>
+                    <span id="modalBadgeText">SERVER BUSY</span>
+                </span>
+            </div>
+
+            <div class="modal-icon-box" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+            </div>
+
+            <h3 class="modal-title" id="modalTitle">Server Busy Right Now</h3>
+            <p class="modal-message" id="modalMessage">AI servers are handling high traffic at the moment. Your resume is still loaded—wait a few seconds and click Retry Now.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="modal-btn-retry" id="modalRetryBtn">Retry Now</button>
+                <button type="button" class="modal-btn-close" id="modalCloseBtn">Close</button>
+            </div>
+        </div>
+    </div>
 
     <footer class="footer-note">
         Built by S. Kaviarasan • FastAPI, ChromaDB RAG & Gemini AI

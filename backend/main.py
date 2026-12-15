@@ -55,36 +55,35 @@ def extract_text_from_pdf(pdf_bytes: bytes) -> str:
 
 
 def generate_with_fallback(prompt: str):
-    """Calls Gemini with automatic model fallback if a model experiences 503 high demand."""
-    models_to_try = [
-        "gemini-3.5-flash-lite",
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
+    """Calls active Gemini 3.5 models with smart retry and fallback on 503/429/404."""
+    attempts_plan = [
+        ("gemini-3.5-flash-lite", 2.0),
+        ("gemini-3.5-flash", 2.5),
+        ("gemini-3.5-flash-lite", 4.0),
     ]
 
     last_error = ""
-    for model_name in models_to_try:
-        for _ in range(2):
-            try:
-                return client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=MatchResult,
-                        temperature=0.4,
-                    ),
-                )
-            except Exception as e:
-                last_error = str(e)
-                if "503" in last_error or "UNAVAILABLE" in last_error or "429" in last_error:
-                    time.sleep(1.5)
-                    continue
-                raise HTTPException(status_code=500, detail=f"Gemini API Error: {last_error}")
+    for model_name, wait_seconds in attempts_plan:
+        try:
+            return client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=MatchResult,
+                    temperature=0.4,
+                ),
+            )
+        except Exception as e:
+            last_error = str(e)
+            if any(code in last_error for code in ["503", "UNAVAILABLE", "429", "404", "NOT_FOUND"]):
+                time.sleep(wait_seconds)
+                continue
+            raise HTTPException(status_code=500, detail=f"Gemini API Error: {last_error}")
 
     raise HTTPException(
         status_code=503,
-        detail="AI models are currently experiencing high demand. Please wait 10 seconds and try again.",
+        detail="Gemini servers are experiencing temporary high demand. Please wait 10 seconds and click Analyze again.",
     )
 
 
@@ -139,7 +138,7 @@ Retrieved Candidate Resume Evidence:
 Provide a structured JSON response with:
 1. match_score: An ATS compatibility integer score from 0 to 100 based on skill, tool, and experience alignment.
 2. missing_skills: A concise list of important skills, tools, or requirements from the Job Description that are missing or weak in the resume.
-3. interview_qa: Exactly 5 targeted technical and scenario-based interview questions tailored specifically to the Job Description and candidate profile. For each question, provide a clear, strong, interview-ready sample answer (3 to 4 sentences) that demonstrates practical understanding and connects well to the role.
+3. interview_qa: Exactly 5 targeted technical and scenario-based interview questions tailored specifically to the Job Description and candidate profile. For each question, provide a clear, strong, interview-ready answer (3 to 4 sentences) that demonstrates practical understanding and connects well to the role.
 """
 
     response = generate_with_fallback(prompt)
